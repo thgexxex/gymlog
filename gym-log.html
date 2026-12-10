@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14202e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gym Log">
+<meta name="theme-color" content="#14202e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gym Log"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Gym Log</title>
 <style>
 :root{--bg:#eef1f5;--card:#fff;--tx:#14202e;--mu:#5d6b7c;--ac:#0b5fff;--bd:#d9dfe7;--r:#e5484d;--y:#f0b000;--g:#2a9d6a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer}
 .pic{width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{padding:5px 9px;border-radius:14px;border:2px solid var(--bd);background:transparent;color:var(--tx);font-size:14px}
-.chip.r{border-color:var(--r)}.chip.y{border-color:var(--y)}.chip.g{border-color:var(--g)}
+.chip.on{background:var(--tx);color:var(--bg)}.af{display:block;margin-top:8px}.row.af{display:flex}.gg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gg input{padding:8px 4px;text-align:center}.chip.r{border-color:var(--r)}.chip.y{border-color:var(--y)}.chip.g{border-color:var(--g)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .card{margin:0}
 .mu{color:var(--mu);font-size:13px}ul{margin:4px 0;padding-left:18px}li{margin:4px 0}
 svg text{fill:var(--mu);font-size:10px}.pr{fill:var(--r)}.py{fill:var(--y)}.pg{fill:var(--g)}
@@ -48,14 +48,14 @@ let S={m:[],s:[]};
 try{const x=localStorage.getItem('gymlog');if(x)S=JSON.parse(x)}catch(e){}
 if(!S.m.length)S.m=DEF.map((a,i)=>({id:'m'+i,n:a[0],g:a[1]}));
 const $=i=>document.getElementById(i);
-const save=()=>{try{localStorage.setItem('gymlog',JSON.stringify(S));$('st').textContent='';return 1}catch(e){$('st').textContent='Could not save: browser storage is blocked or full.';return 0}};
+const save=()=>{try{localStorage.setItem('gymlog',JSON.stringify(S));$('st').textContent='';clearTimeout(sT);sT=setTimeout(bk,1500);return 1}catch(e){$('st').textContent='Could not save: browser storage is blocked or full.';return 0}};
 const td=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const mm=id=>S.m.find(m=>m.id==id);
 const tp=e=>Math.max(...e.sets.map(s=>s.w));
 const ev=e=>e.sets.reduce((a,s)=>a+s.w*s.r,0);
 const sorted=()=>[...S.s].sort((a,b)=>a.d.localeCompare(b.d));
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let tab='train',sel=null,rt='g',arm=null,pm=null,pk='w',exp='',dk=null,tEnd=0,tInt=0,wl=null;
+let tab='train',sel=null,rt='g',arm=null,pm=null,pk='w',exp='',dk=null,tEnd=0,tInt=0,wl=null,sT=0,ed=0,fv=null,fa=[],ar=null,msg='',asp='',adt='',hn=8,es=null,er='g',ret='train';
 try{navigator.storage.persist()}catch(e){}
 function rest(){return S.rest===0?0:(S.rest||90)}
 function rel(){try{wl&&wl.release();wl=null}catch(e){}}
@@ -74,13 +74,13 @@ function pic(m){
  return `<svg class="pic" viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice"><rect width="120" height="60" fill="${c}" opacity=".13"/><g fill="${c}"><rect x="12" y="10" width="14" height="4" rx="1"/><rect x="12" y="16" width="14" height="4" rx="1" opacity=".8"/><rect x="12" y="22" width="14" height="4" rx="1" opacity=".6"/><rect x="12" y="28" width="14" height="4" rx="1" opacity=".45"/><rect x="29" y="8" width="3" height="46" rx="1"/><rect x="48" y="36" width="34" height="7" rx="3" opacity=".7"/><rect x="48" y="14" width="8" height="22" rx="3" opacity=".7"/><rect x="40" y="52" width="60" height="3" rx="1"/></g><g transform="rotate(${a} 60 30)" stroke="${c}" stroke-width="4" stroke-linecap="round"><line x1="60" y1="30" x2="100" y2="30"/><line x1="100" y1="22" x2="100" y2="38"/></g><circle cx="60" cy="30" r="4" fill="${c}"/></svg>`;
 }
 function lastSet(id){const ss=sorted().reverse();for(const x of ss){const e=x.e.find(e=>e.m==id);if(e&&e.sets.length)return e.sets[e.sets.length-1]}return{w:'',r:10}}
-function setRt(c){rt=c;document.querySelectorAll('.rate button').forEach(b=>b.classList.toggle('sel',b.dataset.c==c))}
+function setRt(c){rt=c;document.querySelectorAll('#rt button').forEach(b=>b.classList.toggle('sel',b.dataset.c==c))}
 function add(){
  const w=parseFloat($('w').value),r=parseInt($('r').value);
  if(!(w>=0)||!(r>0)){$('st').textContent='Enter weight and reps first.';return}
  let x=S.s.find(x=>x.d==td());if(!x){x={d:td(),e:[]};S.s.push(x)}
  let e=x.e.find(e=>e.m==sel);if(!e){e={m:sel,sets:[]};x.e.push(e)}
- e.sets.push({w,r,c:rt});save();if(rest())startT(rest());render();
+ let q0=0;S.s.forEach(x=>x.e.forEach(q=>{if(q.m==sel)q.sets.forEach(s=>{if(s.w>q0)q0=s.w})}));if(q0>0&&w>q0)msg=`New personal best on ${mm(sel).n}: ${w} kg (before: ${q0} kg).`;e.sets.push({w,r,c:rt});save();if(rest())startT(rest());render();
 }
 function del(mid,i){if(dk!=mid+i){dk=mid+i;render();return}dk=null;const x=S.s.find(x=>x.d==td()),e=x.e.find(e=>e.m==mid);e.sets.splice(i,1);if(!e.sets.length)x.e=x.e.filter(y=>y!==e);if(!x.e.length)S.s=S.s.filter(y=>y!==x);save();render()}
 function photo(id,inp){
@@ -113,7 +113,7 @@ function coach(){
  if(T&&G/T>.6)M.push('Most sets were green. You can raise weights or add a set on your main lifts.');
  const lim=new Date(Date.now()-14*864e5).toISOString().slice(0,10),cnt={};MG.forEach(g=>cnt[g]=0);
  S.s.filter(x=>x.d>=lim).forEach(x=>x.e.forEach(e=>{const m=mm(e.m);if(m)cnt[m.g]+=e.sets.length}));
- const mx=Math.max(...Object.values(cnt)),low=MG.filter(g=>g!='Core'&&cnt[g]<mx*.5).sort((a,b)=>cnt[a]-cnt[b]);
+ const mx=Math.max(...Object.values(cnt)),low=MG.filter(g=>g!='Core'&&S.m.some(m=>m.g==g)&&cnt[g]<mx*.5).sort((a,b)=>cnt[a]-cnt[b]);
  if(mx>0&&low.length)B.push(`Fewest sets in the last 14 days: ${low.map(g=>g+' ('+cnt[g]+')').join(', ')}. Add a machine or 2–3 sets for ${low[0]} next session.`);
  else if(mx>0)B.push('Your muscle groups look balanced over the last 14 days.');
  if(L.e.length<5)B.push(`Only ${L.e.length} machine${L.e.length>1?'s':''} this session. Adding one more for a lagging group is an easy win.`);
@@ -122,6 +122,9 @@ function coach(){
  W.push(`${wk} gym session${wk==1?'':'s'}`+(oth?` and ${oth} other-activity day${oth==1?'':'s'}`:'')+' in the last 7 days. '+(tot>=3?'That consistency is what builds results.':'Aim for 3 active days a week.'));
  if(P.length){const g=Math.round((Date.parse(L.d)-Date.parse(P[P.length-1].d))/864e5);if(g>=21){const ac=[...new Set((S.a||[]).filter(x=>x.d>P[P.length-1].d&&x.d<L.d).map(x=>x.t))];M.push(`You came back after a ${g}-day break`+(ac.length?` (you stayed active with ${esc(ac.join(', ').toLowerCase())})`:'')+'. Keep the next 1–2 sessions about 10% lighter, then build up again.')}}
  const nd=Math.round((Date.parse(td())-Date.parse(L.d))/864e5);if(nd>=10)W.push(`Your last gym session was ${nd} days ago. Other sports count, but plan your next gym day now and start about 10% lighter.`);
+ if(L.fc=='r')M.push('Next-day feeling was red'+(L.fn?` (${esc(L.fn)})`:'')+'. Give that area extra rest and keep the next session lighter. If pain is sharp or lasts more than a few days, get it checked.');else if(L.fc=='g'&&R/T<=.3)M.push('You recovered well (next day green). Room to progress.');
+ {const sl=new Date(Date.now()-14*864e5).toISOString().slice(0,10),sc={};[...ss,...(S.a||[])].filter(x=>x.d>=sl).forEach(x=>fl(x).forEach(a=>sc[a]=(sc[a]||0)+1));
+  Object.entries(sc).filter(([a,n])=>n>=(JOINT.includes(a)?2:3)).forEach(([a,n])=>B.push(JOINT.includes(a)?`${esc(a)} was flagged after ${n} sessions in 14 days. Repeated joint, neck or back complaints: lower the weight, check seat and form, and get it checked if it persists.`:`${esc(a)} was sore after ${n} sessions in 14 days. It may be under-recovered: add a rest day or reduce sets for that area.`))}
  const li=a=>a.map(t=>`<li>${t}</li>`).join('');
  return `<div class="card"><h3>Session ${L.d}</h3>${L.n?`<p class="mu">Note: ${esc(L.n)}</p>`:''}<ul>${li(M)}</ul></div><div class="card"><h3>Next time, per machine</h3><ul>${li(N)}</ul></div><div class="card"><h3>Balance</h3><ul>${li(B)}</ul></div><div class="card"><h3>Wins and motivation</h3><ul>${li(W)}</ul></div>`;
 }
@@ -150,9 +153,84 @@ function delBw(){if(dk!='bw'){dk='bw';render();return}dk=null;S.bw=(S.bw||[]).sl
 const ACT=['Bouldering','Swimming','Cycling','Running','Hiking','Other'];
 function actCard(){
  const a=(S.a||[]).slice().sort((p,q)=>q.d.localeCompare(p.d)).slice(0,30);
- return `<div class="card"><h3>I was also active</h3><label class="mu" style="display:block">Sport<select id="at" onchange="$('ao').style.display=this.value=='Other'?'block':'none'">${sportList().map(t=>`<option>${esc(t)}</option>`).join('')}</select><input id="ao" maxlength="30" placeholder="Which sport? e.g. Tennis, Climbing" style="display:none;margin-top:8px"></label><label class="mu" style="display:block;margin-top:8px">Date<input id="ad" type="date" value="${td()}" max="${td()}"></label><button class="pri" onclick="addA()">Save</button></div>`+(a.length?`<div class="card"><h3>Recent</h3><div class="chips">${a.map(x=>`<button class="chip" onclick="delA('${x.id}')">${dk=='a'+x.id?'Delete?':x.d.slice(5)+' '+esc(x.t)}</button>`).join('')}</div><p class="mu">Tap an entry twice to delete it.</p></div>`:'')}
+ return `${msgCard()}<div class="card"><h3>I was also active</h3><label class="mu" style="display:block">Sport<select id="at" onchange="$('ao').style.display=this.value=='Other'?'block':'none';showF()">${sportList().map(t=>`<option ${t==asp?'selected':''}>${esc(t)}</option>`).join('')}</select><input id="ao" maxlength="30" placeholder="Which sport? e.g. Tennis, Climbing" style="display:none;margin-top:8px"></label><label class="mu" style="display:block;margin-top:8px">Date<input id="ad" type="date" value="${adt||td()}" max="${td()}"></label>${actFields()}<p class="mu af">How did it feel? (optional)</p><div class="rate" id="ar">${['r','y','g'].map(c=>`<button class="${c} ${ar==c?'sel':''}" data-c="${c}" onclick="setAr('${c}')">${{r:'Hard',y:'Okay',g:'Easy'}[c]}</button>`).join('')}</div><button class="pri" onclick="addA()">Save</button></div>`+actStats()+(a.length?`<div class="card"><h3>Recent</h3><div class="chips">${a.map(x=>`<button class="chip ${['r','y','g'].includes(x.c)?x.c:''}" onclick="delA('${x.id}')">${dk=='a'+x.id?'Delete?':x.d.slice(5)+' '+esc(x.t)+(adet(x)?' · '+esc(adet(x)):'')}</button>`).join('')}</div><p class="mu">Tap an entry twice to delete it.</p></div>`:'')}
+function snapData(){return {m:S.m.map(m=>{const c={...m};delete c.img;return c}),s:S.s,bw:S.bw||[],a:S.a||[],rest:S.rest}}
+function idb(f){try{const r=indexedDB.open('gymlog',1);r.onupgradeneeded=()=>r.result.createObjectStore('snap');r.onsuccess=()=>{try{f(r.result)}catch(e){}}}catch(e){}}
+function snapshot(){const o=JSON.stringify(snapData());idb(db=>{const tx=db.transaction('snap','readwrite'),s=tx.objectStore('snap');tx.oncomplete=()=>{if(tab=='data'&&$('snaps'))loadSnaps()};s.put(o,td());s.getAllKeys().onsuccess=e=>{const k=e.target.result.sort();k.slice(0,Math.max(0,k.length-14)).forEach(x=>s.delete(x))}})}
+function dl(auto){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(snapData())],{type:'application/json'}));a.download='gymlog-backup-'+td()+'.json';document.body.appendChild(a);a.click();a.remove();S.dl=td();localStorage.setItem('gymlog',JSON.stringify(S))}catch(e){}}
+function bk(){snapshot();if(S.auto!==0&&(!S.dl||Date.now()-Date.parse(S.dl)>=6.5*864e5)&&S.s.length)dl(true)}
+function rdF(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('im').value=r.result;$('im').scrollIntoView()};r.readAsText(f)}
+function loadSnaps(){idb(db=>{const r=db.transaction('snap').objectStore('snap').getAllKeys();r.onsuccess=()=>{const k=r.result.sort().reverse(),el=$('snaps');if(!el)return;el.innerHTML=k.length?k.map(d=>`<button class="sec" style="margin:3px" onclick="restoreS('${d}')">${dk=='r'+d?'Restore '+d+'? Tap again':d}</button>`).join(''):'<span class="mu">None yet. The first one appears after your next entry.</span>'}})}
+function restoreS(d){if(dk!='r'+d){dk='r'+d;loadSnaps();return}dk=null;idb(db=>{db.transaction('snap','readwrite').objectStore('snap').put(JSON.stringify(snapData()),td()+' before restore');const r=db.transaction('snap').objectStore('snap').get(d);r.onsuccess=()=>{try{const o=JSON.parse(r.result);o.m.forEach(m=>{const c=S.m.find(q=>q.id==m.id);if(c&&c.img)m.img=c.img});S=Object.assign({},o,{auto:S.auto,dl:S.dl,ex:S.ex});save();tab='train';render()}catch(e){$('st').textContent='Could not restore this backup.'}}})}
+const AREAS=['Neck','Shoulders','Chest','Upper back','Lower back','Biceps','Triceps','Forearms','Abs','Glutes','Quads','Hamstrings','Calves','Elbows','Wrists','Knees'],JOINT=['Neck','Elbows','Wrists','Knees','Lower back'];
+const fl=x=>Array.isArray(x.fa)?x.fa:[];
+function togA(a){fa=fa.includes(a)?fa.filter(q=>q!=a):[...fa,a];document.querySelectorAll('#fa .chip').forEach(b=>b.classList.toggle('on',b.textContent==a?fa.includes(a):b.classList.contains('on')))}
+function lastG(){const g=S.s.filter(x=>x.e.length),a=S.a||[],ds=[...g.map(x=>x.d),...a.map(x=>x.d)].filter(d=>d<td()).sort(),d=ds[ds.length-1];if(!d)return undefined;return g.find(x=>x.d==d)||a.filter(x=>x.d==d).slice(-1)[0]}
+function setFr(c){fv=c;document.querySelectorAll('#fr button').forEach(b=>b.classList.toggle('sel',b.dataset.c==c))}
+function editF(){const L=lastG();ed=1;fv=L.fc;fa=fl(L).slice();render()}
+function saveF(){const L=lastG();if(!fv){$('st').textContent='Pick red, yellow or green first.';return}L.fc=fv;L.fa=fa.slice();L.fn=$('fn').value.slice(0,300);fv=null;fa=[];ed=0;save();render()}
+function fcard(){
+ const L=lastG();
+ if(!L||L.d>=td()||Date.parse(td())-Date.parse(L.d)>3*864e5)return '';
+ const nm={r:'Bad',y:'Okay',g:'Good'};
+ if(L.fc&&!ed)return `<div class="card"><h3>Feeling after ${L.d}</h3><div class="chips"><span class="chip ${L.fc}">${nm[L.fc]||''}</span></div>${fl(L).length?`<p class="mu">Areas: ${fl(L).map(esc).join(', ')}</p>`:''}${L.fn?`<p class="mu">${esc(L.fn)}</p>`:''}<button class="sec" onclick="editF()">Edit</button></div>`;
+ return `<div class="card"><h3>How do you feel after ${L.d}?</h3><div class="rate" id="fr">${['r','y','g'].map(c=>`<button class="${c} ${fv==c?'sel':''}" data-c="${c}" onclick="setFr('${c}')">${nm[c]}</button>`).join('')}</div><p class="mu" style="margin:8px 0 4px">Sore or painful areas (optional)</p><div class="chips" id="fa">${AREAS.map(a=>`<button class="chip ${fa.includes(a)?'on':''}" onclick="togA('${a}')">${a}</button>`).join('')}</div><textarea id="fn" style="height:70px;font-size:16px;font-family:inherit;margin-top:8px" placeholder="Where are you sore? Energy, sleep, anything">${esc(L.fn||'')}</textarea><button class="pri" onclick="saveF()">Save feeling</button></div>`}
+const GR=['4','5','6A','6A+','6B','6B+','6C','6C+','7A','7A+','7B','7B+','7C'];
+const FIELDS={Hiking:['time','km','up','hi'],Cycling:['time','km','up'],Running:['time','km'],Swimming:['time','sm'],Bouldering:['time','grades'],Other:['time']};
+const fm=m=>((m>=60?Math.floor(m/60)+' h ':'')+(m%60?m%60+' min':'')).trim();
+function showF(){const f=FIELDS[$('at').value]||['time'];document.querySelectorAll('[data-f]').forEach(e=>e.style.display=f.includes(e.dataset.f)?'':'none')}
+function actFields(){const n=(id,l,st)=>`<label class="mu af" data-f="${id}">${l}<input id="a_${id}" type="number" inputmode="decimal" step="${st||1}" min="0"></label>`;
+ return `<div class="row af" data-f="time"><label>Hours<input id="ah" type="number" inputmode="numeric" min="0"></label><label>Minutes<input id="am" type="number" inputmode="numeric" min="0"></label></div>`+n('km','Distance (km)',.1)+n('sm','Distance (m)')+n('up','Ascent (m)')+n('hi','Highest point (m)')+`<div class="af" data-f="grades"><p class="mu" style="margin:0 0 4px">Tops per grade (1–9)</p><div class="gg">${HG().map((g,i)=>`<label class="mu">${esc(g)}<input id="h${i}" type="number" inputmode="numeric" min="0"></label>`).join('')}</div></div>`}
+function adet(x){const p=[];if(x.g&&typeof x.g=='object')p.push([...Object.keys(x.g).filter(k=>k[0]=='H'&&x.g[k]>0).sort((a,b)=>parseFloat(a.slice(1))-parseFloat(b.slice(1))||a.localeCompare(b)).map(k=>x.g[k]+'× grade '+k.slice(1)),...GR.filter(g=>x.g[g]>0).map(g=>x.g[g]+'×'+g)].join(' '));if(x.km)p.push(x.t=='Swimming'?Math.round(x.km*1000)+' m':Math.round(x.km*10)/10+' km');if(x.m)p.push(fm(x.m));
+ if(x.m&&x.km&&(x.t=='Running'||x.t=='Swimming')){const s=Math.round((x.t=='Swimming'?x.m/(x.km*10):x.m/x.km)*60);p.push(Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(x.t=='Swimming'?'/100 m':'/km'))}
+ if(x.m&&x.km&&x.t=='Cycling')p.push(Math.round(x.km/(x.m/60)*10)/10+' km/h');if(x.up)p.push('+'+x.up+' m');if(x.hi)p.push('top '+x.hi+' m');return p.filter(Boolean).join(' · ')}
+function actStats(){const l=new Date(Date.now()-30*864e5).toISOString().slice(0,10),T={};
+ (S.a||[]).filter(x=>x.d>=l).forEach(x=>{const o=T[x.t]=T[x.t]||{n:0,km:0,m:0,up:0,g:-1};o.n++;o.km+=x.km||0;o.m+=x.m||0;o.up+=x.up||0;if(x.g&&typeof x.g=='object')GR.forEach((g,i)=>{if(x.g[g]>0)o.g=Math.max(o.g,i)});if(x.g&&typeof x.g=='object')for(const k in x.g)if(k[0]=='H'&&x.g[k]>0){const v=parseFloat(k.slice(1));if(v==v)o.h=Math.max(o.h??-1,v)}});
+ const k=Object.keys(T);if(!k.length)return '';
+ return `<div class="card"><h3>Last 30 days</h3><ul>${k.map(t=>{const o=T[t],p=[o.n+'×'];if(o.km)p.push(t=='Swimming'?Math.round(o.km*1000)+' m':Math.round(o.km*10)/10+' km');if(o.m)p.push(fm(o.m));if(o.up)p.push('+'+Math.round(o.up)+' m');if(o.g>=0)p.push('best '+GR[o.g]);if(o.h>=0)p.push('best grade '+o.h);return `<li>${esc(t)}: ${p.join(' · ')}</li>`}).join('')}</ul></div>`}
+const HG=()=>['1','2','3','4','5','6','7','8','9'];
+function setHg(v){S.hg=v.split(',').map(s=>s.trim()).filter(Boolean).slice(0,20);save();render()}
+function setAr(c){ar=ar==c?null:c;document.querySelectorAll('#ar button').forEach(b=>b.classList.toggle('sel',b.dataset.c==ar))}
+function msgCard(){const m=msg;msg='';return m?`<div class="card" style="border-color:var(--g)"><b>${esc(m)}</b></div>`:''}
+const PBL={km:'Longest distance',m:'Longest time',up:'Most ascent',hi:'Highest point',pace:'Fastest pace',spd:'Best average speed',tops:'Most tops in a session',fb:'Hardest Font grade',hall:'Hardest grade'};
+function mv(x){const o={};if(x.km)o.km=x.km;if(x.m)o.m=x.m;if(x.up)o.up=x.up;if(x.hi)o.hi=x.hi;
+ if(x.m&&x.km){if(x.t=='Running')o.pace=-x.m/x.km;if(x.t=='Swimming')o.pace=-x.m/(x.km*10);if(x.t=='Cycling')o.spd=x.km/(x.m/60)}
+ if(x.g&&typeof x.g=='object'){let n=0;for(const k in x.g)if(x.g[k]>0)n+=x.g[k];if(n)o.tops=n;GR.forEach((g,i)=>{if(x.g[g]>0)o.fb=Math.max(o.fb??-1,i)});for(const k in x.g)if(k[0]=='H'&&x.g[k]>0){const v=parseFloat(k.slice(1));if(v==v)o.hall=Math.max(o.hall??-1,v)}}
+ return o}
+function pbFmt(k,v,t){if(k=='km')return t=='Swimming'?Math.round(v*1000)+' m':Math.round(v*10)/10+' km';if(k=='m')return fm(v);if(k=='up'||k=='hi')return v+' m';if(k=='pace'){const s=Math.round(-v*60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(t=='Swimming'?'/100 m':'/km')}if(k=='spd')return Math.round(v*10)/10+' km/h';if(k=='tops')return String(v);if(k=='fb')return GR[v];return 'Grade '+v}
+function pbs(sp){const r={};sp.forEach(x=>{const o=mv(x);for(const k in o)if(!r[k]||o[k]>r[k].v)r[k]={v:o[k],d:x.d}});return r}
+function records(){
+ const g={};S.s.forEach(x=>x.e.forEach(e=>e.sets.forEach(s=>{const o=g[e.m];if(!o||s.w>o.w||(s.w==o.w&&s.r>o.r))g[e.m]={w:s.w,r:s.r,d:x.d}})));
+ const gl=S.m.filter(m=>g[m.id]).map(m=>`<li>${esc(m.n)}: ${g[m.id].w} kg × ${g[m.id].r} <span class="mu">(${g[m.id].d})</span></li>`).join('');
+ const by={};(S.a||[]).forEach(x=>(by[x.t]=by[x.t]||[]).push(x));
+ const al=Object.keys(by).map(t=>{const r=pbs(by[t]),k=Object.keys(PBL).filter(q=>r[q]);return k.length?`<li><b>${esc(t)}</b><ul>${k.map(q=>`<li>${PBL[q]}: ${esc(pbFmt(q,r[q].v,t))} <span class="mu">(${r[q].d})</span></li>`).join('')}</ul></li>`:''}).join('');
+ if(!gl&&!al)return '';
+ return `<div class="card"><h3>Personal bests</h3>${gl?`<p class="mu" style="margin:0">Gym (heaviest set per machine)</p><ul>${gl}</ul>`:''}${al?`<p class="mu" style="margin:6px 0 0">Other sports</p><ul>${al}</ul>`:''}</div>`}
+function editS(d,mid,i){const x=S.s.find(x=>x.d==d),e=x&&x.e.find(e=>e.m==mid),s=e&&e.sets[i];if(!s)return;es={d,mid,i};er=['r','y','g'].includes(s.c)?s.c:'g';dk=null;ret=tab;tab='train';window.scrollTo(0,0);render()}
+function endE(){es=null;dk=null;tab=ret;render()}
+function setEr(c){er=c;document.querySelectorAll('#er button').forEach(b=>b.classList.toggle('sel',b.dataset.c==c))}
+function saveS(){const w=parseFloat($('w').value),r=parseInt($('r').value);if(!(w>=0)||!(r>0)){$('st').textContent='Enter weight and reps first.';return}const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid),s=e&&e.sets[es.i];if(s){s.w=w;s.r=r;s.c=er}save();endE()}
+function delSet(){if(dk!='es'){dk='es';render();return}const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid);if(e){e.sets.splice(es.i,1);if(!e.sets.length)x.e=x.e.filter(y=>y!==e);if(!x.e.length)S.s=S.s.filter(y=>y!==x)}save();endE()}
+function eCard(){const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid),s=e&&e.sets[es.i],m=mm(es.mid);if(!s){es=null;return ''}
+ return `<div class="card"><h3>Edit set</h3><p class="mu">${esc(m?m.n:'')} · ${esc(es.d)}</p><div class="row"><label>Weight (kg)<input id="w" type="number" inputmode="decimal" step="0.5" value="${s.w}"></label><label>Reps<input id="r" type="number" inputmode="numeric" value="${s.r}"></label></div><div class="stp">${[-5,-2.5,2.5,5].map(d=>`<button onclick="stp(${d})">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div><div class="rate" id="er">${[['r','Hard'],['y','Okay'],['g','Easy']].map(([c,l])=>`<button class="${c} ${er==c?'sel':''}" data-c="${c}" onclick="setEr('${c}')">${l}</button>`).join('')}</div><button class="pri" onclick="saveS()">Update set</button><div class="row" style="margin-top:8px"><button class="sec" style="flex:1" onclick="delSet()">${dk=='es'?'Sure?':'Delete set'}</button><button class="sec" style="flex:1" onclick="endE()">Cancel</button></div></div>`}
+const VER='v2026-12-07';let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(tab=='data')render()});
+window.addEventListener('appinstalled',()=>{dp=null;if(tab=='data')render()});
+function inst(){if(!dp)return;try{dp.prompt()}catch(e){}dp=null;render()}
+function instCard(){const st=window.matchMedia&&matchMedia('(display-mode: standalone)').matches;return `<div class="card"><h3>App</h3><p class="mu">Version ${VER}${st?' · running as installed app':''}</p>${dp?'<button class="pri" onclick="inst()">Install app on this phone</button>':''}</div>`}
+function clean(o){const n=v=>typeof v=='number'&&isFinite(v)&&v>=0,cl=['r','y','g'];
+ o.m=o.m.filter(m=>m&&typeof m.n=='string').map(m=>({id:m.id,n:m.n.slice(0,60),g:m.g,...(typeof m.img=='string'&&m.img.startsWith('data:image/')?{img:m.img}:{})}));
+ o.s=o.s.map(x=>({d:x.d,e:(Array.isArray(x.e)?x.e:[]).map(e=>({m:String(e.m),sets:(Array.isArray(e.sets)?e.sets:[]).filter(s=>s&&n(s.w)&&n(s.r)&&s.r>0).map(s=>({w:s.w,r:s.r,c:cl.includes(s.c)?s.c:'y'}))})).filter(e=>e.sets.length),...(typeof x.n=='string'?{n:x.n.slice(0,500)}:{}),...(cl.includes(x.fc)?{fc:x.fc}:{}),...(typeof x.fn=='string'?{fn:x.fn.slice(0,300)}:{}),...(Array.isArray(x.fa)?{fa:x.fa.filter(a=>AREAS.includes(a))}:{})})).filter(x=>x.e.length);
+ o.a=o.a.map(x=>{const r={id:x.id,d:x.d,t:String(x.t).slice(0,30)};['m','km','up','hi'].forEach(k=>{if(n(x[k])&&x[k]>0)r[k]=x[k]});if(cl.includes(x.c))r.c=x.c;if(x.g&&typeof x.g=='object'){const g={};for(const k in x.g)if(/^H\d+$/.test(k)&&n(x.g[k])&&x.g[k]>0)g[k]=x.g[k];if(Object.keys(g).length)r.g=g}if(cl.includes(x.fc))r.fc=x.fc;if(typeof x.fn=='string')r.fn=x.fn.slice(0,300);if(Array.isArray(x.fa))r.fa=x.fa.filter(a=>AREAS.includes(a));return r})}
 function sportList(){const c=[...new Set((S.a||[]).slice().reverse().map(x=>x.t).filter(t=>!ACT.includes(t)))];return [...ACT.slice(0,-1),...c,'Other']}
-function addA(){const d=$('ad').value;let t=$('at').value;if(t=='Other'){const o=$('ao').value.trim().slice(0,30);if(o)t=o}if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>td()){$('st').textContent='Pick a date that is not in the future.';return}S.a=S.a||[];if(!S.a.some(x=>x.d==d&&x.t==t))S.a.push({id:'a'+Date.now(),d,t});save();render()}
+function addA(){const d=$('ad').value;let t=$('at').value;if(t=='Other'){const o=$('ao').value.trim().slice(0,30);if(o)t=o}if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>td()){$('st').textContent='Pick a date that is not in the future.';return}S.a=S.a||[];const f=FIELDS[$('at').value]||['time'],e={id:'a'+Date.now(),d,t},num=id=>{const v=parseFloat($('a_'+id).value);return v>0?v:0},mn=(parseInt($('ah').value)||0)*60+(parseInt($('am').value)||0);
+ if(f.includes('time')&&mn>0)e.m=mn;if(f.includes('km')&&num('km'))e.km=num('km');if(f.includes('sm')&&num('sm'))e.km=num('sm')/1000;if(f.includes('up')&&num('up'))e.up=num('up');if(f.includes('hi')&&num('hi'))e.hi=num('hi');
+ if(f.includes('grades')){const g={};HG().forEach((x,i)=>{const c=parseInt($('h'+i).value);if(c>0)g['H'+x]=c});if(Object.keys(g).length)e.g=g}
+ if(ar)e.c=ar;const i=S.a.findIndex(x=>x.d==d&&x.t==t);
+ if(i>=0&&Object.keys(e).length<=3){ar=null;render();return}
+ const P=pbs(S.a.filter((x,j)=>x.t==t&&j!=i)),N=mv(e),w=[];for(const k in N)if(P[k]&&N[k]>P[k].v)w.push(PBL[k]+' '+pbFmt(k,N[k],t));
+ if(i<0)S.a.push(e);else{e.id=S.a[i].id;S.a[i]=e}
+ asp=t;adt=d;ar=null;msg=w.length?'New personal best: '+w.join(', ')+'.':'';save();render()}
 function delA(id){if(dk!='a'+id){dk='a'+id;render();return}dk=null;S.a=(S.a||[]).filter(x=>x.id!=id);save();render()}
 function act(){
  const mon=d=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()-((t.getDay()+6)%7));return t.toISOString().slice(0,10)};
@@ -168,37 +246,38 @@ function act(){
  const rec='';
  return `<div class="card"><h3>Active days per week</h3><svg viewBox="0 0 ${W} ${H}" width="100%">${bars}<text x="2" y="${Y(mx)+3}">${mx}</text><text x="${p}" y="${H-8}">${rows[0].k}</text><text x="${W-p}" y="${H-8}" text-anchor="end">this week</text></svg><p class="mu"><span style="color:var(--ac)">■</span> Gym <span style="color:#0aa0b5">■</span> Other sports (days without gym)</p></div>`}
 function hist(){
- const ss=sorted().reverse().slice(0,8);if(!ss.length)return '';
- return '<h3 style="margin:14px 4px 0">History</h3>'+ss.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>${x.d}</b><button class="sec" onclick="delS('${x.d}')">${dk=='s'+x.d?'Sure?':'Delete'}</button></div>${x.e.map(e=>{const m=mm(e.m);return m?`<div class="mu">${esc(m.n)}: ${e.sets.map(s=>s.w+'×'+s.r).join(', ')}</div>`:''}).join('')}${x.n?`<p class="mu">Note: ${esc(x.n)}</p>`:''}</div>`).join('');
+ const ss=sorted().reverse().slice(0,hn);if(!ss.length)return '';
+ return '<h3 style="margin:14px 4px 0">History</h3>'+ss.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>${x.d}</b><button class="sec" onclick="delS('${x.d}')">${dk=='s'+x.d?'Sure?':'Delete'}</button></div>${x.e.map(e=>{const m=mm(e.m);return m?`<div class="mu">${esc(m.n)}: ${e.sets.map((s,i)=>`<button class="chip ${['r','y','g'].includes(s.c)?s.c:''}" style="padding:2px 8px;margin:2px" onclick="editS('${x.d}','${e.m}',${i})">${s.w}×${s.r}</button>`).join('')}</div>`:''}).join('')}${x.fc&&['r','y','g'].includes(x.fc)?`<p class="mu">Next day: <span class="chip ${x.fc}" style="padding:1px 8px">${{r:'Bad',y:'Okay',g:'Good'}[x.fc]}</span> ${fl(x).map(esc).join(', ')} ${esc(x.fn||'')}</p>`:''}${x.n?`<p class="mu">Note: ${esc(x.n)}</p>`:''}</div>`).join('')+(sorted().length>hn?'<button class="sec" onclick="hn+=10;render()">Show more</button>':'');
 }
 function delS(d){if(dk!='s'+d){dk='s'+d;render();return}dk=null;S.s=S.s.filter(x=>x.d!=d);save();render()}
 const V={
- train(){
+ train(){if(es){const c=eCard();if(c)return msgCard()+c}
   if(!mm(sel))sel=S.m[0]&&S.m[0].id;const m=mm(sel);
   if(!m)return '<div class="card">Add a machine in the Machines tab.</div>';
   const pre=lastSet(sel),x=S.s.find(x=>x.d==td());
-  const today=x?x.e.map(e=>{const q=mm(e.m);return q?`<div class="card"><h3>${esc(q.n)}</h3><div class="chips">${e.sets.map((s,i)=>`<button class="chip ${s.c}" onclick="del('${e.m}',${i})">${dk==e.m+i?'Delete?':s.w+' × '+s.r}</button>`).join('')}</div></div>`:''}).join(''):'';
-  return `${S.s.length&&(!S.ex||Date.now()-new Date(S.ex)>12096e5)?'<div class="card mu">Backup tip: you have no export from the last 2 weeks. Open Data, create an export and keep the text somewhere safe.</div>':''}<div class="card">${pic(m)}<select onchange="sel=this.value;render()">${S.m.map(q=>`<option value="${q.id}" ${q.id==sel?'selected':''}>${esc(q.n)}</option>`).join('')}</select>
+  const today=x?x.e.map(e=>{const q=mm(e.m);return q?`<div class="card"><h3>${esc(q.n)}</h3><div class="chips">${e.sets.map((s,i)=>`<button class="chip ${s.c}" onclick="editS('${x.d}','${e.m}',${i})">${s.w} × ${s.r}</button>`).join('')}</div></div>`:''}).join(''):'';
+  return `${S.s.length&&(Date.now()-new Date(S.dl||S.ex||0)>12096e5)?'<div class="card mu">Backup tip: you have no export from the last 2 weeks. Open Data, create an export and keep the text somewhere safe.</div>':''}${msgCard()}${fcard()}<div class="card">${pic(m)}<select onchange="sel=this.value;render()">${S.m.map(q=>`<option value="${q.id}" ${q.id==sel?'selected':''}>${esc(q.n)}</option>`).join('')}</select>
   <div class="row" style="margin-top:8px"><label>Weight (kg)<input id="w" type="number" inputmode="decimal" step="0.5" value="${pre.w}"></label><label>Reps<input id="r" type="number" inputmode="numeric" value="${pre.r}"></label></div>
-  <div class="stp">${[-5,-2.5,2.5,5].map(d=>`<button onclick="stp(${d})">${d>0?'+':'−'}${Math.abs(d)} kg</button>`).join('')}</div><div class="rate"><button class="r" data-c="r" onclick="setRt('r')">Hard</button><button class="y" data-c="y" onclick="setRt('y')">Okay</button><button class="g sel" data-c="g" onclick="setRt('g')">Easy</button></div>
-  <button class="pri" onclick="add()">Add set</button><label class="mu" style="display:block;margin-top:8px">Rest timer after each set<select onchange="S.rest=+this.value;save()">${[0,45,60,90,120,180,240].map(v=>`<option value="${v}" ${v==rest()?'selected':''}>${v?v+' s':'Off'}</option>`).join('')}</select></label></div>${today}${x?`<div class="card"><h3>Session notes</h3><textarea style="height:70px;font-size:16px;font-family:inherit" placeholder="Sleep, pain, mood, anything" oninput="noteS(this.value)">${esc(x.n||'')}</textarea></div>`+'<button class="pri" onclick="tab=\'coach\';render()">Finish and get feedback</button><p class="mu">Tap a set twice to delete it.</p>':''}`;
+  <div class="stp">${[-5,-2.5,2.5,5].map(d=>`<button onclick="stp(${d})">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div><div class="rate" id="rt"><button class="r ${rt=='r'?'sel':''}" data-c="r" onclick="setRt('r')">Hard</button><button class="y ${rt=='y'?'sel':''}" data-c="y" onclick="setRt('y')">Okay</button><button class="g ${rt=='g'?'sel':''}" data-c="g" onclick="setRt('g')">Easy</button></div>
+  <button class="pri" onclick="add()">Add set</button><label class="mu" style="display:block;margin-top:8px">Rest timer after each set<select onchange="S.rest=+this.value;save()">${[0,45,60,90,120,180,240].map(v=>`<option value="${v}" ${v==rest()?'selected':''}>${v?v+' s':'Off'}</option>`).join('')}</select></label></div>${today}${x?`<div class="card"><h3>Session notes</h3><textarea style="height:70px;font-size:16px;font-family:inherit" placeholder="Sleep, pain, mood, anything" oninput="noteS(this.value)">${esc(x.n||'')}</textarea></div>`+'<button class="pri" onclick="tab=\'coach\';render()">Finish and get feedback</button><p class="mu">Tap a set to edit or delete it.</p>':''}`;
  },
  machines(){
   return `<div class="grid">${S.m.map(m=>`<div class="card">${pic(m)}<b>${esc(m.n)}</b><div class="mu">${m.g}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><label class="sec">Photo<input type="file" accept="image/*" hidden onchange="photo('${m.id}',this)"></label><button class="sec" onclick="delM('${m.id}')">${arm==m.id?'Sure?':'Delete'}</button></div></div>`).join('')}</div>
   <div class="card"><h3>New machine</h3><input id="nn" placeholder="Name"><select id="ng" style="margin-top:8px">${MG.map(g=>`<option>${g}</option>`).join('')}</select><button class="pri" onclick="addM()">Add machine</button></div>`;
  },
- progress(){return bw()+act()+chart()+hist()},activity:actCard,coach,
+ progress(){return bw()+act()+chart()+records()+hist()},activity:actCard,coach,
  data(){
-  return `<div class="card"><h3>Export</h3><p class="mu">Copy this text, then paste it into Import on another phone, or into a chat with Claude for deeper feedback.</p><label class="mu"><input type="checkbox" id="ph" style="width:auto"> Include photos (much longer)</label><button class="pri" onclick="doExp()">Create export</button><textarea id="ex" readonly>${esc(exp)}</textarea><button class="sec" style="margin-top:8px" onclick="cp()">Copy</button></div>
+  return `${instCard()}<div class="card"><h3>Automatic backup</h3><p class="mu">After each entry the app saves a restore point on this phone (last 14 days, without photos). It protects against mistakes, but not against clearing Chrome’s site data.</p><label class="mu" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${S.auto!==0?'checked':''} onchange="S.auto=this.checked?1:0;save()">Also download a backup file once a week (after your first entry that week)</label><button class="sec" style="margin-top:8px" onclick="dl()">Download backup file now</button><p class="mu">Last backup file: ${S.dl||'none yet'}. Old files stay in Downloads; delete them from time to time.</p><p class="mu" style="margin-top:10px">Restore points:</p><div id="snaps"></div><p class="mu" style="margin-top:10px">Load a backup file (then tap Import below):</p><input type="file" accept=".json,application/json" onchange="rdF(this)"></div>
+  <div class="card"><h3>Export</h3><p class="mu">Copy this text, then paste it into Import on another phone, or into a chat with Claude for deeper feedback.</p><label class="mu"><input type="checkbox" id="ph" style="width:auto"> Include photos (much longer)</label><button class="pri" onclick="doExp()">Create export</button><textarea id="ex" readonly>${esc(exp)}</textarea><button class="sec" style="margin-top:8px" onclick="cp()">Copy</button></div>
   <div class="card"><h3>Import</h3><p class="mu">This replaces all data on this phone.</p><textarea id="im" placeholder="Paste export here"></textarea><button class="pri" onclick="doImp()">Import and replace</button></div>`;
  }
 };
 function doExp(){S.ex=td();save();const o={m:S.m.map(m=>{const c={...m};if(!$('ph').checked)delete c.img;return c}),s:S.s,bw:S.bw||[],a:S.a||[]};exp=JSON.stringify(o);render()}
 function cp(){const t=$('ex');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){try{document.execCommand('copy')}catch(_){}}}
-function doImp(){try{const o=JSON.parse($('im').value);if(!Array.isArray(o.m)||!Array.isArray(o.s)||!o.m.every(m=>/^m\w+$/.test(m.id)&&MG.includes(m.g))||!o.s.every(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&Array.isArray(x.e)))throw 0;o.bw=Array.isArray(o.bw)?o.bw.filter(b=>/^\d{4}-\d\d-\d\d$/.test(b.d)&&b.w>0):[];o.a=Array.isArray(o.a)?o.a.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&/^a\w+$/.test(x.id||'')):[];S=o;save();tab='train';render()}catch(e){$('st').textContent='That text is not a valid export.'}}
+function doImp(){try{const o=JSON.parse($('im').value);if(!Array.isArray(o.m)||!Array.isArray(o.s)||!o.m.every(m=>/^m\w+$/.test(m.id)&&MG.includes(m.g))||!o.s.every(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&Array.isArray(x.e)))throw 0;o.bw=Array.isArray(o.bw)?o.bw.filter(b=>/^\d{4}-\d\d-\d\d$/.test(b.d)&&b.w>0):[];o.a=Array.isArray(o.a)?o.a.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&/^a\w+$/.test(x.id||'')):[];clean(o);S=o;save();tab='train';render()}catch(e){$('st').textContent='That text is not a valid export.'}}
 function render(){
  $('tabs').innerHTML=[['train','Train'],['machines','Machines'],['progress','Progress'],['coach','Coach'],['activity','Activity'],['data','Data']].map(([t,l])=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${l}</button>`).join('');
- $('v').innerHTML=V[tab]();if(tab!=window._lt){window.scrollTo(0,0);window._lt=tab}
+ $('v').innerHTML=V[tab]();if(tab=='data')loadSnaps();if(tab=='activity')showF();if(tab!=window._lt){window.scrollTo(0,0);window._lt=tab}
 }
 render();
 
@@ -209,4 +288,5 @@ render();
  rr(64,150,56,212,16,'#2f6df0');rr(392,150,56,212,16,'#2f6df0');
  rr(124,184,40,144,12,'#2a9d6a');rr(348,184,40,144,12,'#2a9d6a');
  const u=c.toDataURL('image/png');['icon','apple-touch-icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.type='image/png';l.href=u;document.head.appendChild(l)})}catch(e){}})();
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script></body></html>
