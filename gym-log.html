@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer}
 .pic{width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{padding:9px 12px;min-height:40px;border-radius:14px;border:2px solid var(--bd);background:transparent;color:var(--tx);font-size:14px}
-.chip.on{background:var(--tx);color:var(--bg)}.af{display:block;margin-top:8px}.row.af{display:flex}.gg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gg input{padding:8px 4px;text-align:center}.chip.r{border-color:var(--r)}.chip.y{border-color:var(--y)}.chip.g{border-color:var(--g)}
+.chip.on{background:var(--tx);color:var(--bg)}.af{display:block;margin-top:8px}.row.af{display:flex}.mrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scroll-snap-type:x proximity}.mb{flex:0 0 auto;min-width:112px;max-width:156px;min-height:56px;padding:8px 10px;border:2px solid var(--bd);border-radius:10px;background:transparent;color:var(--tx);text-align:left;display:flex;flex-direction:column;gap:2px;scroll-snap-align:start}.mb b{font-size:14px;line-height:1.2}.mb span{font-size:13px;color:var(--mu)}.mb.on{border-color:var(--ac);background:var(--bg);box-shadow:inset 0 0 0 1px var(--ac)}.gg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gg input{padding:8px 4px;text-align:center}.chip.r{border-color:var(--r)}.chip.y{border-color:var(--y)}.chip.g{border-color:var(--g)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .card{margin:0}
 .mu{color:var(--mu);font-size:13px}ul{margin:4px 0;padding-left:18px}li{margin:4px 0}
 svg text{fill:var(--mu);font-size:10px}.pr{fill:var(--r)}.py{fill:var(--y)}.pg{fill:var(--g)}
@@ -88,7 +88,7 @@ function photo(id,inp){
  fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,360/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);mm(id).img=c.toDataURL('image/jpeg',.7);save();render()};im.src=fr.result};
  fr.readAsDataURL(f);
 }
-function addM(){const n=$('nn').value.trim();if(!n)return;S.m.push({id:'m'+Date.now(),n,g:$('ng').value});save();render()}
+function addM(){const n=$('nn').value.trim();if(!n)return;const id='m'+Date.now();S.m.push({id,n,g:$('ng').value});sel=id;save();render()}
 function delM(id){if(arm!=id){arm=id;render();return}S.m=S.m.filter(m=>m.id!=id);arm=null;save();render()}
 
 function coach(){
@@ -135,15 +135,15 @@ function chart(){
  if(!ids.includes(pm))pm=ids[0];
  const pts=sorted().map(x=>{const e=x.e.find(e=>e.m==pm);if(!e)return;
   const v=pk=='w'?tp(e):pk=='v'?ev(e):Math.max(...e.sets.map(s=>s.w*(1+s.r/30))),n=e.sets.length,r=e.sets.filter(s=>s.c=='r').length,g=e.sets.filter(s=>s.c=='g').length;
-  return{d:x.d,v,c:r>=n/2?'r':g>=n/2?'g':'y'}}).filter(Boolean);
+  return{d:x.d,v,c:r>=n/2?'r':g>=n/2?'g':'y'}}).filter(Boolean).filter(q=>inRd(q.d));
  const W=320,H=170,p=30,lo=Math.min(...pts.map(q=>q.v)),hi=Math.max(...pts.map(q=>q.v)),sp=hi-lo||1;
- const T=d=>Date.parse(d),t0=T(pts[0].d),t1=T(pts[pts.length-1].d),X=i=>pts.length>1?p+(T(pts[i].d)-t0)/((t1-t0)||1)*(W-2*p):W/2,Y=v=>H-p-(v-lo)/sp*(H-2*p);
- const svg=pts.length<2?'<p class="mu">Log this machine in at least two sessions to see a line.</p>':`<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts.map((q,i)=>X(i)+','+Y(q.v)).join(' ')}"/>${pts.map((q,i)=>`<circle class="p${q.c}" cx="${X(i)}" cy="${Y(q.v)}" r="5"/>`).join('')}<text x="2" y="${Y(hi)+3}">${Math.round(hi)}</text><text x="2" y="${Y(lo)+3}">${Math.round(lo)}</text><text x="${p}" y="${H-8}">${pts[0].d}</text><text x="${W-p}" y="${H-8}" text-anchor="end">${pts[pts.length-1].d}</text></svg><p class="mu">Dot color = how the session felt (red hard, yellow okay, green easy).</p>`;
+ const T=d=>Date.parse(d),t0=pts.length?T(pts[0].d):0,t1=pts.length?T(pts[pts.length-1].d):0,X=i=>pts.length>1?p+(T(pts[i].d)-t0)/((t1-t0)||1)*(W-2*p):W/2,Y=v=>H-p-(v-lo)/sp*(H-2*p);
+ const svg=pts.length<2?'<p class="mu">Not enough sessions for this machine in this range (need at least two).</p>':`<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts.map((q,i)=>X(i)+','+Y(q.v)).join(' ')}"/>${pts.map((q,i)=>`<circle class="p${q.c}" cx="${X(i)}" cy="${Y(q.v)}" r="5"/>`).join('')}<text x="2" y="${Y(hi)+3}">${Math.round(hi)}</text><text x="2" y="${Y(lo)+3}">${Math.round(lo)}</text><text x="${p}" y="${H-8}">${pts[0].d}</text><text x="${W-p}" y="${H-8}" text-anchor="end">${pts[pts.length-1].d}</text></svg><p class="mu">Dot color = how the session felt (red hard, yellow okay, green easy).</p>`;
  return `<div class="card"><select aria-label="Machine for chart" onchange="pm=this.value;render()">${ids.map(i=>`<option value="${i}" ${i==pm?'selected':''}>${esc(mm(i).n)}</option>`).join('')}</select><div class="row" style="margin-top:8px">${[['w','Top weight'],['v','Volume'],['e','Est. 1RM']].map(([k,l])=>`<button class="sec" style="flex:1;${pk==k?'background:var(--tx);color:var(--bg)':''}" onclick="pk='${k}';render()">${l}</button>`).join('')}</div>${svg}</div>`;
 }
 
 function bw(){
- const b=(S.bw||[]).slice().sort((a,c)=>a.d.localeCompare(c.d)),l=b[b.length-1];let g='',ch='';
+ const b0=(S.bw||[]).slice().sort((a,c)=>a.d.localeCompare(c.d)),l=b0[b0.length-1],b=inR(b0);let g='',ch='';if(b0.length>1&&b.length<2)g='<p class="mu">Not enough entries in this range.</p>';
  if(b.length>1){const W=320,H=150,p=30,v=b.map(q=>q.w),lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1,X=i=>p+i*(W-2*p)/(b.length-1),Y=q=>H-p-(q-lo)/sp*(H-2*p),df=Math.round((l.w-b[0].w)*10)/10;
   ch=` ${df>=0?'+':''}${df} kg since ${b[0].d}.`;
   g=`<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${b.map((q,i)=>X(i)+','+Y(q.w)).join(' ')}"/>${b.map((q,i)=>`<circle cx="${X(i)}" cy="${Y(q.w)}" r="4" fill="var(--ac)"/>`).join('')}<text x="2" y="${Y(hi)+3}">${hi}</text><text x="2" y="${Y(lo)+3}">${lo}</text><text x="${p}" y="${H-8}">${b[0].d}</text><text x="${W-p}" y="${H-8}" text-anchor="end">${l.d}</text></svg>`}
@@ -213,7 +213,7 @@ function saveS(){const w=parseFloat($('w').value),r=parseInt($('r').value);if(!(
 function delSet(){if(dk!='es'){dk='es';render();return}const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid);if(e){e.sets.splice(es.i,1);if(!e.sets.length)x.e=x.e.filter(y=>y!==e);if(!x.e.length)S.s=S.s.filter(y=>y!==x)}save();endE()}
 function eCard(){const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid),s=e&&e.sets[es.i],m=mm(es.mid);if(!s){es=null;return ''}
  return `<div class="card"><h3>Edit set</h3><p class="mu">${esc(m?m.n:'')} · ${esc(es.d)}</p><div class="row"><label>Weight (kg)<input id="w" type="number" inputmode="decimal" step="0.5" value="${s.w}"></label><label>Reps<input id="r" type="number" inputmode="numeric" value="${s.r}"></label></div><div class="stp">${[-5,-2.5,2.5,5].map(d=>`<button onclick="stp(${d})">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div><div class="rate" id="er">${[['r','Hard'],['y','Okay'],['g','Easy']].map(([c,l])=>`<button class="${c} ${er==c?'sel':''}" data-c="${c}" onclick="setEr('${c}')">${l}</button>`).join('')}</div><button class="pri" onclick="saveS()">Update set</button><div class="row" style="margin-top:8px"><button class="sec" style="flex:1" onclick="delSet()">${dk=='es'?'Sure?':'Delete set'}</button><button class="sec" style="flex:1" onclick="endE()">Cancel</button></div></div>`}
-const VER='v2026-12-10';let dp=null;
+const VER='v2026-12-10d';let dp=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(tab=='data')render()});
 window.addEventListener('appinstalled',()=>{dp=null;if(tab=='data')render()});
 function inst(){if(!dp)return;try{dp.prompt()}catch(e){}dp=null;render()}
@@ -222,6 +222,16 @@ function clean(o){const n=v=>typeof v=='number'&&isFinite(v)&&v>=0,cl=['r','y','
  o.m=o.m.filter(m=>m&&typeof m.n=='string').map(m=>({id:m.id,n:m.n.slice(0,60),g:m.g,...(typeof m.img=='string'&&m.img.startsWith('data:image/')?{img:m.img}:{})}));
  o.s=o.s.map(x=>({d:x.d,e:(Array.isArray(x.e)?x.e:[]).map(e=>({m:String(e.m),sets:(Array.isArray(e.sets)?e.sets:[]).filter(s=>s&&n(s.w)&&n(s.r)&&s.r>0).map(s=>({w:s.w,r:s.r,c:cl.includes(s.c)?s.c:'y'}))})).filter(e=>e.sets.length),...(typeof x.n=='string'?{n:x.n.slice(0,500)}:{}),...(cl.includes(x.fc)?{fc:x.fc}:{}),...(typeof x.fn=='string'?{fn:x.fn.slice(0,300)}:{}),...(Array.isArray(x.fa)?{fa:x.fa.filter(a=>AREAS.includes(a))}:{})})).filter(x=>x.e.length);
  o.a=o.a.map(x=>{const r={id:x.id,d:x.d,t:String(x.t).slice(0,30)};['m','km','up','hi'].forEach(k=>{if(n(x[k])&&x[k]>0)r[k]=x[k]});if(cl.includes(x.c))r.c=x.c;if(x.g&&typeof x.g=='object'){const g={};for(const k in x.g)if(/^H\d+$/.test(k)&&n(x.g[k])&&x.g[k]>0)g[k]=x.g[k];if(Object.keys(g).length)r.g=g}if(cl.includes(x.fc))r.fc=x.fc;if(typeof x.fn=='string')r.fn=x.fn.slice(0,300);if(Array.isArray(x.fa))r.fa=x.fa.filter(a=>AREAS.includes(a));return r})}
+function lastOf(id){const ss=sorted().reverse();for(const x of ss){const e=x.e.find(e=>e.m==id);if(e&&e.sets.length)return e.sets[e.sets.length-1]}return null}
+function sortedM(){const K={};S.m.forEach(m=>{const ss=sorted().reverse();for(const x of ss){const i=x.e.findIndex(e=>e.m==m.id&&e.sets.length);if(i>=0){K[m.id]={d:x.d,i};break}}});
+ return [...S.m].sort((a,b)=>{const p=K[a.id],q=K[b.id];if(!p&&!q)return 0;if(!p)return 1;if(!q)return -1;return q.d.localeCompare(p.d)||p.i-q.i})}
+function mrow(){return sortedM().map(m=>{const l=lastOf(m.id);return `<button class="mb ${m.id==sel?'on':''}" aria-pressed="${m.id==sel}" onclick="sel='${m.id}';render()"><b>${esc(m.n)}</b><span>${l?l.w+' kg \u00d7 '+l.r:'no entry yet'}</span></button>`}).join('')}
+const RNG=[['4w','4 weeks',28],['3m','3 months',91],['1y','1 year',365],['all','All',0]];
+function inRd(d){const r=RNG.find(x=>x[0]==(S.cr||'all'));return !r||!r[2]||d>=new Date(Date.now()-r[2]*864e5).toISOString().slice(0,10)}
+const inR=a=>a.filter(x=>inRd(x.d));
+function weeksN(){const r=RNG.find(x=>x[0]==(S.cr||'all'));if(r&&r[2])return Math.max(4,Math.ceil(r[2]/7));const ds=[...S.s.map(x=>x.d),...(S.a||[]).map(x=>x.d)].sort();if(!ds.length)return 10;return Math.min(104,Math.max(4,Math.ceil((Date.now()-Date.parse(ds[0]))/6048e5)+1))}
+function setR(k){S.cr=k;save();render()}
+function rangeBar(){return `<div class="card"><p class="mu" style="margin:0 0 6px">Chart range</p><div class="row">${RNG.map(([k,l])=>`<button class="sec" style="flex:1;padding:11px 4px;${(S.cr||'all')==k?'background:var(--tx);color:var(--bg)':''}" onclick="setR('${k}')">${l}</button>`).join('')}</div></div>`}
 function sportList(){const c=[...new Set((S.a||[]).slice().reverse().map(x=>x.t).filter(t=>!ACT.includes(t)))];return [...ACT.slice(0,-1),...c,'Other']}
 function addA(){const d=$('ad').value;let t=$('at').value;if(t=='Other'){const o=$('ao').value.trim().slice(0,30);if(o)t=o}if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>td()){$('st').textContent='Pick a date that is not in the future.';return}S.a=S.a||[];const f=FIELDS[$('at').value]||['time'],e={id:'a'+Date.now(),d,t},num=id=>{const v=parseFloat($('a_'+id).value);return v>0?v:0},mn=(parseInt($('ah').value)||0)*60+(parseInt($('am').value)||0);
  if(f.includes('time')&&mn>0)e.m=mn;if(f.includes('km')&&num('km'))e.km=num('km');if(f.includes('sm')&&num('sm'))e.km=num('sm')/1000;if(f.includes('up')&&num('up'))e.up=num('up');if(f.includes('hi')&&num('hi'))e.hi=num('hi');
@@ -237,11 +247,11 @@ function act(){
  const G={},O={},gd=new Set(S.s.map(x=>x.d));
  S.s.forEach(x=>{if(x.e.length)(G[mon(x.d)]=G[mon(x.d)]||new Set()).add(x.d)});
  (S.a||[]).forEach(x=>{if(!gd.has(x.d))(O[mon(x.d)]=O[mon(x.d)]||new Set()).add(x.d)});
- const ws=[];let t=new Date(mon(td())+'T12:00:00');
- for(let i=0;i<10;i++){ws.unshift(t.toISOString().slice(0,10));t.setDate(t.getDate()-7)}
+ const N=weeksN(),ws=[];let t=new Date(mon(td())+'T12:00:00');
+ for(let i=0;i<N;i++){ws.unshift(t.toISOString().slice(0,10));t.setDate(t.getDate()-7)}
  const rows=ws.map(k=>({k,g:(G[k]||new Set()).size,o:(O[k]||new Set()).size}));
  if(!rows.some(r=>r.g+r.o))return '';
- const W=320,H=130,p=24,bw=(W-2*p)/10,mx=Math.max(4,...rows.map(r=>r.g+r.o)),Y=v=>H-24-v/mx*(H-44);
+ const W=320,H=130,p=24,bw=(W-2*p)/N,mx=Math.max(4,...rows.map(r=>r.g+r.o)),Y=v=>H-24-v/mx*(H-44);
  const bars=rows.map((r,i)=>{const x=p+i*bw+bw*.15,w=bw*.7;return `<rect x="${x}" y="${Y(r.g)}" width="${w}" height="${H-24-Y(r.g)}" fill="var(--ac)"/><rect x="${x}" y="${Y(r.g+r.o)}" width="${w}" height="${Y(r.g)-Y(r.g+r.o)}" fill="#0aa0b5"/>`}).join('');
  const rec='';
  return `<div class="card"><h3>Active days per week</h3><svg viewBox="0 0 ${W} ${H}" width="100%">${bars}<text x="2" y="${Y(mx)+3}">${mx}</text><text x="${p}" y="${H-8}">${rows[0].k}</text><text x="${W-p}" y="${H-8}" text-anchor="end">this week</text></svg><p class="mu"><span style="color:var(--ac)">■</span> Gym <span style="color:#0aa0b5">■</span> Other sports (days without gym)</p></div>`}
@@ -256,7 +266,7 @@ const V={
   if(!m)return '<div class="card">Add a machine in the Machines tab.</div>';
   const pre=lastSet(sel),x=S.s.find(x=>x.d==td());
   const today=x?x.e.map(e=>{const q=mm(e.m);return q?`<div class="card"><h3>${esc(q.n)}</h3><div class="chips">${e.sets.map((s,i)=>`<button class="chip ${s.c}" onclick="editS('${x.d}','${e.m}',${i})">${s.w} × ${s.r}</button>`).join('')}</div></div>`:''}).join(''):'';
-  return `${S.s.length&&(Date.now()-new Date(S.dl||S.ex||0)>12096e5)?'<div class="card mu">Backup tip: you have no export from the last 2 weeks. Open Data, create an export and keep the text somewhere safe.</div>':''}${msgCard()}<div class="card">${pic(m)}<select aria-label="Machine" onchange="sel=this.value;render()">${S.m.map(q=>`<option value="${q.id}" ${q.id==sel?'selected':''}>${esc(q.n)}</option>`).join('')}</select>
+  return `${S.s.length&&(Date.now()-new Date(S.dl||S.ex||0)>12096e5)?'<div class="card mu">Backup tip: you have no export from the last 2 weeks. Open Data, create an export and keep the text somewhere safe.</div>':''}${msgCard()}<div class="card">${pic(m)}<div class="mrow" role="group" aria-label="Machine">${mrow()}</div>
   <div class="row" style="margin-top:8px"><label>Weight (kg)<input id="w" type="number" inputmode="decimal" step="0.5" value="${pre.w}"></label><label>Reps<input id="r" type="number" inputmode="numeric" value="${pre.r}"></label></div>
   <div class="stp">${[-5,-2.5,2.5,5].map(d=>`<button onclick="stp(${d})">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div><div class="rate" id="rt"><button class="r ${rt=='r'?'sel':''}" data-c="r" onclick="setRt('r')">Hard</button><button class="y ${rt=='y'?'sel':''}" data-c="y" onclick="setRt('y')">Okay</button><button class="g ${rt=='g'?'sel':''}" data-c="g" onclick="setRt('g')">Easy</button></div>
   <button class="pri" onclick="add()">Add set</button><label class="mu" style="display:block;margin-top:8px">Rest timer after each set<select onchange="S.rest=+this.value;save()">${[0,45,60,90,120,180,240].map(v=>`<option value="${v}" ${v==rest()?'selected':''}>${v?v+' s':'Off'}</option>`).join('')}</select></label></div>${fcard()}${today}${x?`<div class="card"><h3>Session notes</h3><textarea style="height:70px;font-size:16px;font-family:inherit" aria-label="Session notes" placeholder="Sleep, pain, mood, anything" oninput="noteS(this.value)">${esc(x.n||'')}</textarea></div>`+'<button class="pri" onclick="tab=\'coach\';render()">Finish and get feedback</button><p class="mu">Tap a set to edit or delete it.</p>':''}`;
@@ -265,7 +275,7 @@ const V={
   return `<div class="grid">${S.m.map(m=>`<div class="card">${pic(m)}<b>${esc(m.n)}</b><div class="mu">${m.g}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><label class="sec">Photo<input type="file" accept="image/*" hidden onchange="photo('${m.id}',this)"></label><button class="sec" onclick="delM('${m.id}')">${arm==m.id?'Sure?':'Delete'}</button></div></div>`).join('')}</div>
   <div class="card"><h3>New machine</h3><input id="nn" aria-label="Machine name" placeholder="Name"><select id="ng" aria-label="Muscle group" style="margin-top:8px">${MG.map(g=>`<option>${g}</option>`).join('')}</select><button class="pri" onclick="addM()">Add machine</button></div>`;
  },
- progress(){return bw()+act()+chart()+records()+hist()},activity:actCard,coach,
+ progress(){return rangeBar()+bw()+act()+chart()+records()+hist()},activity:actCard,coach,
  data(){
   return `${instCard()}<div class="card"><h3>Automatic backup</h3><p class="mu">After each entry the app saves a restore point on this phone (last 14 days, without photos). It protects against mistakes, but not against clearing Chrome’s site data.</p><label class="mu" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${S.auto!==0?'checked':''} onchange="S.auto=this.checked?1:0;save()">Also download a backup file once a week (after your first entry that week)</label><button class="sec" style="margin-top:8px" onclick="dl()">Download backup file now</button><p class="mu">Last backup file: ${S.dl||'none yet'}. Old files stay in Downloads; delete them from time to time.</p><p class="mu" style="margin-top:10px">Restore points:</p><div id="snaps"></div><p class="mu" style="margin-top:10px">Load a backup file (then tap Import below):</p><input type="file" accept=".json,application/json" onchange="rdF(this)"></div>
   <div class="card"><h3>Export</h3><p class="mu">Copy this text, then paste it into Import on another phone, or into a chat with Claude for deeper feedback.</p><label class="mu"><input type="checkbox" id="ph" style="width:auto"> Include photos (much longer)</label><button class="pri" onclick="doExp()">Create export</button><textarea id="ex" readonly>${esc(exp)}</textarea><button class="sec" style="margin-top:8px" onclick="cp()">Copy</button></div>
@@ -277,7 +287,7 @@ function cp(){const t=$('ex');t.select();try{navigator.clipboard.writeText(t.val
 function doImp(){try{const o=JSON.parse($('im').value);if(!Array.isArray(o.m)||!Array.isArray(o.s)||!o.m.every(m=>/^m\w+$/.test(m.id)&&MG.includes(m.g))||!o.s.every(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&Array.isArray(x.e)))throw 0;o.bw=Array.isArray(o.bw)?o.bw.filter(b=>/^\d{4}-\d\d-\d\d$/.test(b.d)&&b.w>0):[];o.a=Array.isArray(o.a)?o.a.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&/^a\w+$/.test(x.id||'')):[];clean(o);S=o;save();tab='train';render()}catch(e){$('st').textContent='That text is not a valid export.'}}
 function render(){
  $('tabs').innerHTML=[['train','Train'],['machines','Machines'],['progress','Progress'],['coach','Coach'],['activity','Activity'],['data','Data']].map(([t,l])=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${l}</button>`).join('');
- $('v').innerHTML=V[tab]();if(tab=='data')loadSnaps();if(tab=='activity')showF();if(tab!=window._lt){window.scrollTo(0,0);window._lt=tab}
+ $('v').innerHTML=V[tab]();if(tab=='data')loadSnaps();if(tab=='activity')showF();if(tab=='train'){const b=document.querySelector('.mb.on');if(b)b.scrollIntoView({inline:'center',block:'nearest'})}if(tab!=window._lt){window.scrollTo(0,0);window._lt=tab}
 }
 render();
 
