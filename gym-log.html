@@ -55,7 +55,7 @@ const tp=e=>Math.max(...e.sets.map(s=>s.w));
 const ev=e=>e.sets.reduce((a,s)=>a+s.w*s.r,0);
 const sorted=()=>[...S.s].sort((a,b)=>a.d.localeCompare(b.d));
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let tab='train',sel=null,rt='g',arm=null,pm=null,pk='w',exp='',dk=null,tEnd=0,tInt=0,wl=null,sT=0,ed=0,fv=null,fa=[],ar=null,msg='',asp='',adt='',hn=8,es=null,er='g',ret='train';
+let tab='train',sel=null,rt='g',arm=null,pm=null,pk='w',exp='',dk=null,tEnd=0,tInt=0,wl=null,sT=0,ed=0,fv=null,fa=[],ar=null,msg='',asp='',adt='',hn=8,es=null,er='g',ret='train',xp=false;
 try{navigator.storage.persist()}catch(e){}
 function rest(){return S.rest===0?0:(S.rest||90)}
 function rel(){try{wl&&wl.release();wl=null}catch(e){}}
@@ -213,7 +213,7 @@ function saveS(){const w=parseFloat($('w').value),r=parseInt($('r').value);if(!(
 function delSet(){if(dk!='es'){dk='es';render();return}const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid);if(e){e.sets.splice(es.i,1);if(!e.sets.length)x.e=x.e.filter(y=>y!==e);if(!x.e.length)S.s=S.s.filter(y=>y!==x)}save();endE()}
 function eCard(){const x=S.s.find(x=>x.d==es.d),e=x&&x.e.find(e=>e.m==es.mid),s=e&&e.sets[es.i],m=mm(es.mid);if(!s){es=null;return ''}
  return `<div class="card"><h3>Edit set</h3><p class="mu">${esc(m?m.n:'')} · ${esc(es.d)}</p><div class="row"><label>Weight (kg)<input id="w" type="number" inputmode="decimal" step="0.5" value="${s.w}"></label><label>Reps<input id="r" type="number" inputmode="numeric" value="${s.r}"></label></div><div class="stp">${[-5,-2.5,2.5,5].map(d=>`<button onclick="stp(${d})">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div><div class="rate" id="er">${[['r','Hard'],['y','Okay'],['g','Easy']].map(([c,l])=>`<button class="${c} ${er==c?'sel':''}" data-c="${c}" onclick="setEr('${c}')">${l}</button>`).join('')}</div><button class="pri" onclick="saveS()">Update set</button><div class="row" style="margin-top:8px"><button class="sec" style="flex:1" onclick="delSet()">${dk=='es'?'Sure?':'Delete set'}</button><button class="sec" style="flex:1" onclick="endE()">Cancel</button></div></div>`}
-const VER='v2026-12-10f';let dp=null;
+const VER='v2026-12-21';let dp=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(tab=='data')render()});
 window.addEventListener('appinstalled',()=>{dp=null;if(tab=='data')render()});
 function inst(){if(!dp)return;try{dp.prompt()}catch(e){}dp=null;render()}
@@ -278,11 +278,13 @@ const V={
  progress(){return rangeBar()+bw()+act()+chart()+records()+hist()},activity:actCard,coach,
  data(){
   return `${instCard()}<div class="card"><h3>Automatic backup</h3><p class="mu">After each entry the app updates today’s restore point on this phone. Each one contains your full history (without photos), and the 30 most recent days are kept. It protects against mistakes, but not against clearing Chrome’s site data.</p><label class="mu" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${S.auto!==0?'checked':''} onchange="S.auto=this.checked?1:0;save()">Also download a backup file once a week (after your first entry that week)</label><button class="sec" style="margin-top:8px" onclick="dl()">Download backup file now</button><p class="mu">Last backup file: ${S.dl||'none yet'}. Old files stay in Downloads; delete them from time to time.</p><p class="mu" style="margin-top:10px">Restore points:</p><div id="snaps"></div><p class="mu" style="margin-top:10px">Load a backup file (then tap Import below):</p><input type="file" accept=".json,application/json" onchange="rdF(this)"></div>
-  <div class="card"><h3>Export</h3><p class="mu">Copy this text, then paste it into Import on another phone, or into a chat with Claude for deeper feedback.</p><label class="mu"><input type="checkbox" id="ph" style="width:auto"> Include photos (much longer)</label><button class="pri" onclick="doExp()">Create export</button><textarea id="ex" readonly>${esc(exp)}</textarea><button class="sec" style="margin-top:8px" onclick="cp()">Copy</button></div>
+  <div class="card"><h3>Export</h3><p class="mu">Copy this text, then paste it into Import on another phone, or into a chat with Claude for deeper feedback.</p><label class="mu"><input type="checkbox" id="ph" style="width:auto" ${xp?'checked':''} onchange="xp=this.checked"> Include small photos (longer text)</label><button class="pri" onclick="doExp()">Create export</button><button class="sec" style="margin-top:8px;width:100%" onclick="dlFull()">Download full backup file with photos</button><textarea id="ex" readonly>${esc(exp)}</textarea><button class="sec" style="margin-top:8px" onclick="cp()">Copy</button></div>
   <div class="card"><h3>Import</h3><p class="mu">This replaces all data on this phone.</p><textarea id="im" placeholder="Paste export here"></textarea><button class="pri" onclick="doImp()">Import and replace</button></div>`;
  }
 };
-function doExp(){S.ex=td();save();const o={m:S.m.map(m=>{const c={...m};if(!$('ph').checked)delete c.img;return c}),s:S.s,bw:S.bw||[],a:S.a||[]};exp=JSON.stringify(o);render()}
+function thumb(src,n){return new Promise(r=>{const im=new Image();im.onload=()=>{const k=Math.min(1,n/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.5))};im.onerror=()=>r(null);im.src=src})}
+async function doExp(){const ph=$('ph').checked;xp=ph;const m=await Promise.all(S.m.map(async x=>{const c={...x};if(ph&&c.img){const t=await thumb(c.img,120);if(t)c.img=t;else delete c.img}else delete c.img;return c}));S.ex=td();save();exp=JSON.stringify({m,s:S.s,bw:S.bw||[],a:S.a||[]});render()}
+function dlFull(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({m:S.m,s:S.s,bw:S.bw||[],a:S.a||[]})],{type:'application/json'}));a.download='gymlog-full-'+td()+'.json';document.body.appendChild(a);a.click();a.remove();S.ex=td();save()}catch(e){}}
 function cp(){const t=$('ex');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){try{document.execCommand('copy')}catch(_){}}}
 function doImp(){try{const o=JSON.parse($('im').value);if(!Array.isArray(o.m)||!Array.isArray(o.s)||!o.m.every(m=>/^m\w+$/.test(m.id)&&MG.includes(m.g))||!o.s.every(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&Array.isArray(x.e)))throw 0;o.bw=Array.isArray(o.bw)?o.bw.filter(b=>/^\d{4}-\d\d-\d\d$/.test(b.d)&&b.w>0):[];o.a=Array.isArray(o.a)?o.a.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&/^a\w+$/.test(x.id||'')):[];clean(o);S=o;save();tab='train';render()}catch(e){$('st').textContent='That text is not a valid export.'}}
 function render(){
